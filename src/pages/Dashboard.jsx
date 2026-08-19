@@ -5,9 +5,11 @@ import { useNavigate } from "react-router-dom";
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
+  const [pendingEmployees, setPendingEmployees] = useState([]);
   const [forms, setForms] = useState({});
   const navigate = useNavigate();
-  const token = localStorage.getItem("admin_token");
+  const token = localStorage.getItem("auth_token");
+  const role = localStorage.getItem("auth_role");
 
   const fetchData = () => {
     if (!token) {
@@ -20,9 +22,18 @@ export default function Dashboard() {
       })
       .then((res) => setData(res.data))
       .catch(() => {
-        localStorage.removeItem("admin_token");
+        localStorage.clear();
         navigate("/login");
       });
+
+    if (role === "admin") {
+      axios
+        .get("http://127.0.0.1:8000/api/employees/pending", {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        .then((res) => setPendingEmployees(res.data))
+        .catch(() => {});
+    }
   };
 
   useEffect(() => {
@@ -31,8 +42,21 @@ export default function Dashboard() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("admin_token");
+    localStorage.clear();
     navigate("/login");
+  };
+
+  const handleEmployeeDecision = async (id, decision) => {
+    try {
+      await axios.post(
+        `http://127.0.0.1:8000/api/employees/${id}/${decision}`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      fetchData();
+    } catch (err) {
+      alert("Action failed.");
+    }
   };
 
   const setFormField = (key, field, value) => {
@@ -69,7 +93,7 @@ export default function Dashboard() {
         actions.map((a) => (
           <div key={a.id} className="border-start ps-2 mb-2" style={{ borderLeftWidth: "3px" }}>
             <div>
-              <strong>{a.actor === "admin" ? "Admin" : "Complainant"}</strong>
+              <strong>{a.actor === "admin" ? "Staff" : "Complainant"}</strong>
               {" - "}
               <span className="text-capitalize">{a.action_type.replace("_", " ")}</span>
             </div>
@@ -193,9 +217,38 @@ export default function Dashboard() {
   return (
     <div className="container py-5">
       <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2>Admin Dashboard</h2>
+        <h2>
+          Staff Dashboard
+          {role === "admin" && pendingEmployees.length > 0 && (
+            <span className="badge bg-danger ms-2" style={{ fontSize: "0.5em", verticalAlign: "middle" }}>
+              {pendingEmployees.length} pending
+            </span>
+          )}
+        </h2>
         <button className="btn-ecl" onClick={handleLogout}>Logout</button>
       </div>
+
+      {role === "admin" && (
+        <div className="mb-5">
+          <h4>Pending Employee Approvals ({pendingEmployees.length})</h4>
+          {pendingEmployees.length === 0 ? (
+            <p className="text-muted">No pending requests.</p>
+          ) : (
+            pendingEmployees.map((emp) => (
+              <div key={emp.id} className="border rounded p-3 mb-2 bg-white d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>{emp.name}</strong> - {emp.email}
+                </div>
+                <div className="d-flex gap-2">
+                  <button className="btn btn-sm btn-success" onClick={() => handleEmployeeDecision(emp.id, "approve")}>Approve</button>
+                  <button className="btn btn-sm btn-danger" onClick={() => handleEmployeeDecision(emp.id, "reject")}>Reject</button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
       {renderTable("Feedback", data.feedback, ["name", "email", "message"])}
       {renderIssuesSection(data.issues)}
       {renderTable("Contact Messages", data.contact, ["name", "email", "message"])}

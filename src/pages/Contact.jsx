@@ -1,23 +1,35 @@
-import { useState } from "react";
+
+import { useState, useEffect } from "react";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 
 export default function Contact() {
-  const [form, setForm] = useState({ name: "", email: "", message: "" });
+  const [name, setName] = useState("");
+  const [message, setMessage] = useState("");
   const [status, setStatus] = useState("");
+  const navigate = useNavigate();
+  const token = localStorage.getItem("auth_token");
 
-  const handleChange = (e) =>
-    setForm({ ...form, [e.target.name]: e.target.value });
+  useEffect(() => {
+    if (!token) navigate("/login");
+  }, [token, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await axios.post("http://127.0.0.1:8000/api/contact", form);
+      await axios.post(
+        "http://127.0.0.1:8000/api/contact",
+        { message },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
       setStatus("Thank you! Your message has been sent.");
-      setForm({ name: "", email: "", message: "" });
+      setMessage("");
     } catch (err) {
       setStatus("Something went wrong. Please try again.");
     }
   };
+
+  if (!token) return null;
 
   return (
     <div className="container py-5">
@@ -25,27 +37,15 @@ export default function Contact() {
       <form onSubmit={handleSubmit}>
         <input
           className="form-control mb-3"
-          name="name"
           placeholder="Name"
-          value={form.name}
-          onChange={handleChange}
-          required
-        />
-        <input
-          className="form-control mb-3"
-          name="email"
-          type="email"
-          placeholder="Email"
-          value={form.email}
-          onChange={handleChange}
-          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
         />
         <textarea
           className="form-control mb-3"
-          name="message"
           placeholder="Message"
-          value={form.message}
-          onChange={handleChange}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
           required
         />
         <button className="btn-ecl" type="submit">Submit</button>

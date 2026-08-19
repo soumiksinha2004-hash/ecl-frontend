@@ -1,28 +1,35 @@
-import { useState } from "react";
+
+import { useState, useEffect } from "react";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 
 export default function ReportIssue() {
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    issue_type: "",
-    description: "",
-  });
+  const [name, setName] = useState("");
+  const [form, setForm] = useState({ issue_type: "", description: "" });
   const [status, setStatus] = useState("");
+  const navigate = useNavigate();
+  const token = localStorage.getItem("auth_token");
 
-  const handleChange = (e) =>
-    setForm({ ...form, [e.target.name]: e.target.value });
+  useEffect(() => {
+    if (!token) navigate("/login");
+  }, [token, navigate]);
+
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await axios.post("http://127.0.0.1:8000/api/issues", form);
+      await axios.post("http://127.0.0.1:8000/api/issues", form, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       setStatus("Thank you! Issue reported.");
-      setForm({ name: "", email: "", issue_type: "", description: "" });
+      setForm({ issue_type: "", description: "" });
     } catch (err) {
       setStatus("Something went wrong. Please try again.");
     }
   };
+
+  if (!token) return null;
 
   return (
     <div className="container py-5">
@@ -30,20 +37,9 @@ export default function ReportIssue() {
       <form onSubmit={handleSubmit}>
         <input
           className="form-control mb-3"
-          name="name"
           placeholder="Name"
-          value={form.name}
-          onChange={handleChange}
-          required
-        />
-        <input
-          className="form-control mb-3"
-          name="email"
-          type="email"
-          placeholder="Email"
-          value={form.email}
-          onChange={handleChange}
-          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
         />
         <select
           className="form-control mb-3"

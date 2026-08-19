@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 
 export default function Navbar() {
@@ -12,7 +13,8 @@ export default function Navbar() {
             <li className="nav-item"><Link className="nav-link" to="/report-issue">Report Issue</Link></li>
             <li className="nav-item"><Link className="nav-link" to="/track">Track</Link></li>
             <li className="nav-item"><Link className="nav-link" to="/contact">Contact</Link></li>
-            <li className="nav-item"><Link className="nav-link" to="/login">Admin</Link></li>
+            <li className="nav-item"><Link className="nav-link" to="/login">Login</Link></li>
+            <li className="nav-item"><Link className="nav-link" to="/admin">Admin</Link></li>
           </ul>
         </div>
       </div>
